@@ -1016,6 +1016,15 @@
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border);
   }
+  .dict-detail-sig {
+    font-family: 'Lato', sans-serif;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--accent-gold);
+    margin-bottom: 10px;
+    letter-spacing: 0.03em;
+  }
+  .dict-detail-sig::before { content: '✦ Significado: '; font-style: normal; font-weight: 600; }
   .dict-detail-def {
     font-family: var(--verse-font);
     font-size: 17px;
@@ -2415,6 +2424,7 @@
     <div id="dict-detail">
       <button id="dict-back-btn" onclick="dictShowList()">← Voltar à lista</button>
       <div id="dict-detail-word" class="dict-detail-word"></div>
+      <div id="dict-detail-sig" class="dict-detail-sig"></div>
       <div id="dict-detail-def" class="dict-detail-def"></div>
       <div id="dict-detail-refs" class="dict-detail-refs"></div>
     </div>
@@ -6913,7 +6923,8 @@ function dictShowList() {
     html = '<div style="padding:24px 16px;text-align:center;color:var(--text-muted);font-family:Lato,sans-serif;font-size:14px;">Nenhum verbete encontrado.<br>Tente outro termo.</div>';
   } else {
     keys.forEach(function(word, i) {
-      var preview = (dic[word].def || '').substring(0, 80) + '…';
+      var entry = dic[word];
+      var preview = entry.sig ? '✦ ' + entry.sig : (entry.def || '').substring(0, 80) + '…';
       html += '<div class="dict-entry" onclick="dictShowEntry(' + i + ')">' +
               '<div class="dict-entry-word">' + word + '</div>' +
               '<div class="dict-entry-preview">' + preview + '</div>' +
@@ -6934,6 +6945,9 @@ function dictShowEntry(idx) {
   document.getElementById('dict-results').style.display = 'none';
   document.getElementById('dict-detail').classList.add('open');
   document.getElementById('dict-detail-word').textContent = word;
+  var sigEl = document.getElementById('dict-detail-sig');
+  if (entry.sig) { sigEl.textContent = entry.sig; sigEl.style.display = ''; }
+  else { sigEl.textContent = ''; sigEl.style.display = 'none'; }
   document.getElementById('dict-detail-def').textContent  = entry.def || '';
 
   var refsEl = document.getElementById('dict-detail-refs');
