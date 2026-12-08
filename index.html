@@ -6909,7 +6909,22 @@ function dictShowList() {
   if (q) {
     keys = keys.filter(function(k) {
       return k.toLowerCase().includes(q) ||
-             (dic[k].def || '').toLowerCase().includes(q);
+             (dic[k].def || '').toLowerCase().includes(q) ||
+             (dic[k].sig || '').toLowerCase().includes(q);
+    });
+    // Prioridade: nome exato primeiro, depois começa com a query, depois resto
+    keys.sort(function(a, b) {
+      var al = a.toLowerCase(), bl = b.toLowerCase();
+      var ae = al === q, be = bl === q;
+      if (ae && !be) return -1;
+      if (be && !ae) return 1;
+      var as = al.startsWith(q), bs = bl.startsWith(q);
+      if (as && !bs) return -1;
+      if (bs && !as) return 1;
+      var an = al.includes(q), bn = bl.includes(q);
+      if (an && !bn) return -1;
+      if (bn && !an) return 1;
+      return al.localeCompare(bl);
     });
   }
 
