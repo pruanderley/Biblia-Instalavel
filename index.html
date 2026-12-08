@@ -7094,16 +7094,7 @@ function dictGoRef(idx) {
 // Chama o dicionário a partir do menu do versículo
 function vmDicionario() {
   document.getElementById('verse-menu').classList.remove('visible');
-  // Extrai palavras do versículo selecionado para facilitar busca
-  var selEl = document.querySelector('.verse.selected');
-  var prefill = '';
-  if (selEl) {
-    var txt = selEl.textContent.replace(/^\d+\s*/, '').trim();
-    // Pega primeira palavra relevante (> 4 chars) como sugestão
-    var words = txt.split(/\s+/).filter(function(w) { return w.length > 4; });
-    if (words.length) prefill = words[0].replace(/[^a-zA-ZÀ-ÿ]/g, '');
-  }
-  setTimeout(function() { openDicionario(prefill); }, 180);
+  setTimeout(function() { openDicionario(''); }, 180);
 }
 </script>
 
