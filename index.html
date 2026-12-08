@@ -2992,6 +2992,7 @@ function selectVerse(idx) {
 }
 
 function showVerseMenu(verseEl) {
+  if (window._dictNav) { window._dictNav = false; return; }
   var menu = document.getElementById('verse-menu');
   menu.style.bottom = '20px'; // garante que começa da posição padrão antes de medir
   menu.classList.add('visible');
@@ -7072,9 +7073,10 @@ function dictGoRef(idx) {
   if (!ref) return;
   var parsed = dictParseRef(ref);
   if (parsed && typeof goToVerse === 'function' && bibleData && bibleData[parsed.bi]) {
-    // Navega diretamente ao versículo
+    // Navega diretamente ao versículo (sem abrir menu do versículo)
     closePanel('dict-panel');
     setTimeout(function() {
+      window._dictNav = true;
       goToVerse(parsed.bi, parsed.ci, parsed.vi);
     }, 150);
   } else {
