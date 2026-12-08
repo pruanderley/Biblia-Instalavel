@@ -1,87 +1,74 @@
-// ── Bíblia JFA — Service Worker ──────────────────────────
-const CACHE_NAME = 'biblia-jfa-v5';
+const CACHE_NAME = 'biblia-jfa-v7';
 
-// Arquivos essenciais que ficam em cache (funcionam offline)
-const CACHE_FILES = [
+const APP_SHELL = [
   './',
-  './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon.png',
-  './bible-versions-FINAL-v2.js',
-  './Biblia_data_JFA.js',
-  './Biblia_data_KJF.js',
-  './Biblia_data_NTLH.js',
-  './Biblia_data_NVI.js',
-  './Harpa_data.js',
-  './back-navigation.js'
+  'index.html',
+  'manifest.json',
+  'icon-192.png',
+  'icon-512.png',
+  'back-navigation.js',
+  'bible-versions-FINAL-v2.js',
+  'dicionario_biblico.js',
 ];
 
-// ── INSTALAR: cria o cache ────────────────────────────────
-self.addEventListener('install', (event) => {
+const DATA_FILES = [
+  'Biblia_data_JFA.js',
+  'Biblia_data_KJF.js',
+  'Biblia_data_NTLH.js',
+  'Biblia_data_NVI.js',
+  'Harpa_data.js',
+];
+
+const ALL_ASSETS = [...APP_SHELL, ...DATA_FILES];
+
+// Instalar: pré-cachear todos os assets
+self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CACHE_FILES);
-    })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ALL_ASSETS))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-// ── ATIVAR: limpa caches antigos ─────────────────────────
-self.addEventListener('activate', (event) => {
+// Ativar: limpar caches antigos
+self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// ── FETCH ─────────────────────────────────────────────────
-// Casca do app (index.html, scripts pequenos): REDE PRIMEIRO, cache só se estiver
-// offline — assim toda atualização publicada aparece na hora, sem ficar presa em cache.
-// Dados grandes (Bíblia, Harpa) e ícones: CACHE PRIMEIRO (rápido e offline).
-function isAppShell(req) {
-  if (req.mode === 'navigate') return true;
-  const p = new URL(req.url).pathname;
-  if (/\/(Biblia_data_|Harpa_data)/.test(p)) return false;
-  return /\.(html|js|json)$/.test(p) || p.endsWith('/');
-}
+// Fetch: app shell = network-first; dados grandes = cache-first
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  const pathname = url.pathname.split('/').pop();
+  const isDataFile = DATA_FILES.some(f => pathname === f);
+  const isIcon = pathname === 'icon-192.png' || pathname === 'icon-512.png';
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
-
-  if (isAppShell(req)) {
+  if (isDataFile || isIcon) {
+    // Cache-first para arquivos grandes e ícones
     event.respondWith(
-      fetch(req, { cache: 'no-cache' }).then((response) => {
-        if (response && response.status === 200) {
+      caches.match(event.request).then(cached => {
+        if (cached) return cached;
+        return fetch(event.request).then(response => {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-        }
-        return response;
-      }).catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((c) => c || caches.match('./index.html'))
-      )
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          return response;
+        });
+      })
     );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((response) => {
-        if (response && response.status === 200 && response.type !== 'opaque') {
+  } else {
+    // Network-first para app shell
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-        }
-        return response;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          return response;
+        })
+        .catch(() => caches.match(event.request)
+          .then(cached => cached || caches.match('index.html'))
+        )
+    );
+  }
 });

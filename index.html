@@ -22,6 +22,7 @@
 <!-- 🔥 SELETOR DE VERSÕES (SIMPLES E VISÍVEL) -->
     <script src="bible-versions-FINAL-v2.js" defer></script>
 <script src="Harpa_data.js" defer></script>
+<script src="dicionario_biblico.js" defer></script>
 
 
 <style>
@@ -519,9 +520,12 @@
     font-size: var(--font-size);
     font-family: var(--verse-font);
     font-weight: 400;
-    color: var(--text-primary);
+    color: #ffffff !important;
     line-height: var(--line-height);
     -webkit-font-smoothing: antialiased;
+  }
+  body.light .verse-text {
+    color: #000000 !important;
   }
 
   .hl-yellow { background: var(--highlight-y)  !important; border-left: 3px solid #f5d040; }
@@ -956,6 +960,100 @@
   #search-btn:hover { background: var(--accent-red2); }
 
   #search-results { padding: 0 16px; }
+
+  /* ── DICIONÁRIO BÍBLICO ── */
+  #dict-panel .panel { position: relative; }
+  #dict-panel .panel.panel-flex {
+    display: flex; flex-direction: column; overflow: hidden;
+    max-height: 92vh;
+  }
+  #dict-results {
+    overflow-y: auto; flex: 1; padding: 0 16px 20px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dict-entry {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .dict-entry:hover, .dict-entry:active {
+    border-color: var(--accent-gold);
+    background: rgba(201,148,74,0.06);
+  }
+  .dict-entry-word {
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    color: var(--accent-gold);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .dict-entry-preview {
+    font-family: 'Lato', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #dict-detail {
+    display: none;
+    flex-direction: column;
+    padding: 0 16px 20px;
+    overflow-y: auto; flex: 1;
+    -webkit-overflow-scrolling: touch;
+  }
+  #dict-detail.open { display: flex; }
+  .dict-detail-word {
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    color: var(--accent-gold);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dict-detail-def {
+    font-family: var(--verse-font);
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+  }
+  .dict-detail-refs {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .dict-ref-chip {
+    padding: 4px 10px;
+    background: rgba(201,148,74,0.12);
+    border: 1px solid rgba(201,148,74,0.3);
+    border-radius: 20px;
+    font-family: 'Lato', sans-serif;
+    font-size: 12px;
+    color: var(--accent-gold);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .dict-ref-chip:hover, .dict-ref-chip:active {
+    background: rgba(201,148,74,0.25);
+  }
+  #dict-back-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0 14px;
+    background: transparent; border: none;
+    color: var(--text-muted); cursor: pointer;
+    font-family: 'Lato', sans-serif; font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+  #dict-back-btn:hover { color: var(--accent-gold); }
+  #dict-count {
+    font-family: 'Lato', sans-serif; font-size: 11px;
+    color: var(--text-muted); letter-spacing: 0.5px;
+    padding: 4px 16px 8px;
+  }
   .search-result {
     padding: 12px;
     margin-bottom: 8px;
@@ -2256,6 +2354,7 @@
     <button class="vm-btn" onclick="vmSearch()"><span class="vi">🔎</span><span>Pesquisar</span></button>
     <button class="vm-btn" onclick="vmVoice()"><span class="vi">🔊</span><span>Ouvir daqui</span></button>
     <button class="vm-btn" onclick="vmGoogleAI()"><span class="vi">✨</span><span>Google IA</span></button>
+    <button class="vm-btn" onclick="vmDicionario()"><span class="vi">📚</span><span>Dicionário</span></button>
   </div>
 </div>
 
@@ -2279,6 +2378,7 @@
       <button class="menu-item-btn" style="padding-left:20px;" onclick="closePanel('menu-panel');setTimeout(openPlan,180)"><span>📅</span><span>Plano de Leitura</span></button>
       <button class="menu-item-btn" style="padding-left:20px;" onclick="closePanel('menu-panel');setTimeout(openSettings,180)"><span>⚙️</span><span>Configurações</span></button>
       <button class="menu-item-btn" style="padding-left:20px;" onclick="closePanel('menu-panel');setTimeout(openHarpa,180)"><span>🎵</span><span>Harpa Cristã</span></button>
+      <button class="menu-item-btn" style="padding-left:20px;" onclick="closePanel('menu-panel');setTimeout(openDicionario,180)"><span>📚</span><span>Dicionário Bíblico</span></button>
       <button class="menu-item-btn" style="padding-left:20px;" onclick="closePanel('menu-panel');setTimeout(openCredits,180)"><span>✝</span><span>Sobre</span></button>
     </div>
   </div>
@@ -2295,6 +2395,29 @@
       <button id="bp-nt-btn" class="bp-tab-btn" onclick="bpSetTab('nt')">Novo Testamento</button>
     </div>
     <div id="book-picker-list" style="overflow-y:auto;max-height:60vh;padding:8px 16px 20px;"></div>
+  </div>
+</div>
+
+<!-- DICIONÁRIO BÍBLICO -->
+<div id="dict-panel" class="panel-overlay" onclick="closePanelIfOutside(event,'dict-panel')">
+  <div class="panel panel-flex" style="position:relative;">
+    <div class="panel-header-fixed">
+      <div class="panel-handle"></div>
+      <div class="panel-title">📚 DICIONÁRIO BÍBLICO</div>
+      <button class="panel-close" onclick="closePanel('dict-panel')">✕</button>
+      <div class="search-box">
+        <input type="text" id="dict-input" placeholder="Buscar termo bíblico..." oninput="doDictSearch()" autocomplete="off" />
+        <button id="search-btn" onclick="doDictSearch()" style="background:var(--accent-gold);">🔍</button>
+      </div>
+      <div id="dict-count"></div>
+    </div>
+    <div id="dict-results"></div>
+    <div id="dict-detail">
+      <button id="dict-back-btn" onclick="dictShowList()">← Voltar à lista</button>
+      <div id="dict-detail-word" class="dict-detail-word"></div>
+      <div id="dict-detail-def" class="dict-detail-def"></div>
+      <div id="dict-detail-refs" class="dict-detail-refs"></div>
+    </div>
   </div>
 </div>
 
@@ -6736,6 +6859,222 @@ window.addEventListener('popstate', function(e) {
 history.replaceState({ biblia: true }, '', '#biblia');
 </script>
 <script src="back-navigation.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DICIONÁRIO BÍBLICO
+// ═══════════════════════════════════════════════
+var dictCurrentQuery  = '';
+var dictCurrentWord   = '';
+var dictFilteredKeys  = [];
+var dictCurrentRefs   = [];
+
+function openDicionario(prefill) {
+  openPanel('dict-panel');
+  dictShowList();
+  var inp = document.getElementById('dict-input');
+  if (prefill) {
+    inp.value = prefill;
+    doDictSearch();
+  } else {
+    if (!dictCurrentQuery) doDictSearch(); // exibe todos
+    inp.focus();
+  }
+}
+
+function doDictSearch() {
+  var inp = document.getElementById('dict-input');
+  dictCurrentQuery = (inp.value || '').trim().toLowerCase();
+  dictShowList();
+}
+
+function dictShowList() {
+  document.getElementById('dict-results').style.display = '';
+  document.getElementById('dict-detail').classList.remove('open');
+
+  var dic = (typeof DICIONARIO_BIBLICO !== 'undefined') ? DICIONARIO_BIBLICO : {};
+  var keys = Object.keys(dic).sort();
+  var q = dictCurrentQuery;
+
+  if (q) {
+    keys = keys.filter(function(k) {
+      return k.toLowerCase().includes(q) ||
+             (dic[k].def || '').toLowerCase().includes(q);
+    });
+  }
+
+  var countEl = document.getElementById('dict-count');
+  countEl.textContent = keys.length + ' verbete' + (keys.length !== 1 ? 's' : '');
+
+  dictFilteredKeys = keys;
+
+  var html = '';
+  if (keys.length === 0) {
+    html = '<div style="padding:24px 16px;text-align:center;color:var(--text-muted);font-family:Lato,sans-serif;font-size:14px;">Nenhum verbete encontrado.<br>Tente outro termo.</div>';
+  } else {
+    keys.forEach(function(word, i) {
+      var preview = (dic[word].def || '').substring(0, 80) + '…';
+      html += '<div class="dict-entry" onclick="dictShowEntry(' + i + ')">' +
+              '<div class="dict-entry-word">' + word + '</div>' +
+              '<div class="dict-entry-preview">' + preview + '</div>' +
+              '</div>';
+    });
+  }
+  document.getElementById('dict-results').innerHTML = html;
+}
+
+function dictShowEntry(idx) {
+  var word = (typeof idx === 'number') ? dictFilteredKeys[idx] : idx;
+  if (!word) return;
+  var dic = (typeof DICIONARIO_BIBLICO !== 'undefined') ? DICIONARIO_BIBLICO : {};
+  var entry = dic[word];
+  if (!entry) return;
+
+  dictCurrentWord = word;
+  document.getElementById('dict-results').style.display = 'none';
+  document.getElementById('dict-detail').classList.add('open');
+  document.getElementById('dict-detail-word').textContent = word;
+  document.getElementById('dict-detail-def').textContent  = entry.def || '';
+
+  var refsEl = document.getElementById('dict-detail-refs');
+  dictCurrentRefs = entry.refs || [];
+  if (dictCurrentRefs.length) {
+    refsEl.innerHTML = dictCurrentRefs.map(function(r, i) {
+      return '<span class="dict-ref-chip" onclick="dictGoRef(' + i + ')">' + r + '</span>';
+    }).join('');
+  } else {
+    refsEl.innerHTML = '';
+  }
+}
+
+// Tabela de abreviaturas PT → índice do livro (0-based)
+var DICT_BOOK_MAP = {
+  'Gn':0,'Gênesis':0,'Genesis':0,
+  'Êx':1,'Ex':1,'Êxodo':1,'Exodo':1,
+  'Lv':2,'Lv.':2,'Levítico':2,
+  'Nm':3,'Núm':3,'Números':3,
+  'Dt':4,'Deuteronômio':4,
+  'Js':5,'Josué':5,
+  'Jz':6,'Juízes':6,
+  'Rute':7,'Rt':7,
+  '1Sm':8,'1 Sm':8,'1Samuel':8,
+  '2Sm':9,'2 Sm':9,'2Samuel':9,
+  '1Rs':10,'1 Rs':10,'1Reis':10,
+  '2Rs':11,'2 Rs':11,'2Reis':11,
+  '1Cr':12,'1 Cr':12,'1Crônicas':12,
+  '2Cr':13,'2 Cr':13,'2Crônicas':13,
+  'Ed':14,'Esdras':14,
+  'Ne':15,'Neemias':15,
+  'Et':16,'Ester':16,
+  'Jó':17,'Jo':42, // Jo = João (NT), Jó = Jó (AT) — tratado abaixo
+  'Sl':18,'Salmos':18,'Sal':18,
+  'Pv':19,'Provérbios':19,
+  'Ec':20,'Eclesiastes':20,
+  'Ct':21,'Cânticos':21,
+  'Is':22,'Isaías':22,
+  'Jr':23,'Jeremias':23,
+  'Lm':24,'Lamentações':24,
+  'Ez':25,'Ezequiel':25,
+  'Dn':26,'Daniel':26,
+  'Os':27,'Oséias':27,
+  'Jl':28,'Joel':28,
+  'Am':29,'Amós':29,
+  'Ob':30,'Obadias':30,
+  'Jn':31,'Jonas':31,
+  'Mq':32,'Miquéias':32,
+  'Na':33,'Naum':33,
+  'Hc':34,'Habacuque':34,
+  'Sf':35,'Sofonias':35,
+  'Ag':36,'Ageu':36,
+  'Zc':37,'Zacarias':37,
+  'Ml':38,'Malaquias':38,
+  'Mt':39,'Mateus':39,
+  'Mc':40,'Marcos':40,
+  'Lc':41,'Lucas':41,
+  'Jo':42,'João':42,
+  'At':43,'Atos':43,
+  'Rm':44,'Romanos':44,
+  '1Co':45,'1 Co':45,'1Coríntios':45,
+  '2Co':46,'2 Co':46,'2Coríntios':46,
+  'Gl':47,'Gálatas':47,
+  'Ef':48,'Efésios':48,
+  'Fp':49,'Filipenses':49,
+  'Cl':50,'Colossenses':50,
+  '1Ts':51,'1 Ts':51,'1Tessalonicenses':51,
+  '2Ts':52,'2 Ts':52,'2Tessalonicenses':52,
+  '1Tm':53,'1 Tm':53,'1Timóteo':53,
+  '2Tm':54,'2 Tm':54,'2Timóteo':54,
+  'Tt':55,'Tito':55,
+  'Fm':56,'Filemom':56,
+  'Hb':57,'Hebreus':57,
+  'Tg':58,'Tiago':58,
+  '1Pe':59,'1 Pe':59,'1Pedro':59,
+  '2Pe':60,'2 Pe':60,'2Pedro':60,
+  '1Jo':61,'1 Jo':61,'1João':61,
+  '2Jo':62,'2 Jo':62,'2João':62,
+  '3Jo':63,'3 Jo':63,'3João':63,
+  'Jd':64,'Judas':64,
+  'Ap':65,'Apocalipse':65
+};
+
+function dictParseRef(ref) {
+  // Exemplo: "Jo 16:7", "Gn 1:1", "1Rs 15:9-24", "Êx 4:14"
+  // Remove intervalo de versículos (pega só o primeiro)
+  var s = ref.trim().replace(/[–—]/g, '-');
+  // Tenta match: prefixo numérico opcional + abreviatura + espaço + cap:vers
+  var m = s.match(/^(\d?\s*[A-ZÀ-Ÿa-zà-ÿ]+\.?)\s+(\d+):(\d+)/);
+  if (!m) return null;
+  var abbr = m[1].replace(/\s+/g,''); // ex: "1Rs", "Jo", "Êx"
+  var cap  = parseInt(m[2], 10) - 1;  // 0-based
+  var vers = parseInt(m[3], 10) - 1;  // 0-based
+  // "Jó" = AT (livro 17), "Jo" = NT João (livro 42)
+  var bi = DICT_BOOK_MAP[abbr];
+  if (bi === undefined) {
+    // Tenta sem acento
+    var noAccent = abbr.normalize('NFD').replace(/[̀-ͯ]/g,'');
+    bi = DICT_BOOK_MAP[noAccent];
+  }
+  if (bi === undefined) return null;
+  return { bi: bi, ci: cap, vi: vers };
+}
+
+function dictGoRef(idx) {
+  var ref = (typeof idx === 'number') ? dictCurrentRefs[idx] : idx;
+  if (!ref) return;
+  var parsed = dictParseRef(ref);
+  if (parsed && typeof goToVerse === 'function' && bibleData && bibleData[parsed.bi]) {
+    // Navega diretamente ao versículo
+    closePanel('dict-panel');
+    setTimeout(function() {
+      goToVerse(parsed.bi, parsed.ci, parsed.vi);
+    }, 150);
+  } else {
+    // Fallback: pesquisa pelo texto da referência
+    closePanel('dict-panel');
+    var inp = document.getElementById('search-input');
+    if (inp) {
+      inp.value = ref;
+      openPanel('search-panel');
+      if (typeof doSearch === 'function') doSearch();
+    }
+  }
+}
+
+// Chama o dicionário a partir do menu do versículo
+function vmDicionario() {
+  document.getElementById('verse-menu').classList.remove('visible');
+  // Extrai palavras do versículo selecionado para facilitar busca
+  var selEl = document.querySelector('.verse.selected');
+  var prefill = '';
+  if (selEl) {
+    var txt = selEl.textContent.replace(/^\d+\s*/, '').trim();
+    // Pega primeira palavra relevante (> 4 chars) como sugestão
+    var words = txt.split(/\s+/).filter(function(w) { return w.length > 4; });
+    if (words.length) prefill = words[0].replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  }
+  setTimeout(function() { openDicionario(prefill); }, 180);
+}
+</script>
 
 <!-- 🔥 INICIALIZAR SELETOR DE VERSÕES -->
 <script>
