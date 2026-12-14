@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biblia-jfa-v8';
+const CACHE_NAME = 'biblia-jfa-v9';
 
 const APP_SHELL = [
   './',
